@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini Shooter متقدمة</title>
+<style>
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    background: #111;
+    color: white;
+    font-family: Arial, sans-serif;
+    flex-direction: column;
+  }
+  canvas {
+    background: #222;
+    border: 2px solid #fff;
+  }
+  h1, #score {
+    margin: 5px 0;
+  }
+</style>
+</head>
+<body>
+<h1>Mini Shooter متقدمة</h1>
+<canvas id="gameCanvas" width="400" height="500"></canvas>
+<div id="score">النقاط: 0</div>
+
+<!-- أصوات -->
+<audio id="shootSound" src="https://www.soundjay.com/button/beep-07.wav"></audio>
+<audio id="hitSound" src="https://www.soundjay.com/button/beep-10.wav"></audio>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let player = {x: 180, y: 450, width: 40, height: 20, speed: 5};
+let bullets = [];
+let enemies = [];
+let score = 0;
+let keys = {};
+let enemySpawnInterval = 1000; // سرعة ظهور الأعداء
+let enemySpeedBase = 2;
+
+const shootSound = document.getElementById('shootSound');
+const hitSound = document.getElementById('hitSound');
+
+document.addEventListener('keydown', e => keys[e.key] = true);
+document.addEventListener('keyup', e => keys[e.key] = false);
+
+function getRandomColor(){
+  const letters = '0123456789ABCDEF';
+  let color = '#';
+  for(let i=0;i<6;i++) color += letters[Math.floor(Math.random()*16)];
+  return color;
+}
+
+function shoot() {
+  bullets.push({x: player.x + player.width/2 - 2, y: player.y, width: 4, height: 10, speed: 7, color: getRandomColor()});
+  shootSound.play();
+}
+
+function spawnEnemy(){
+  let x = Math.floor(Math.random() * 360);
+  enemies.push({
+    x: x,
+    y: 0,
+    width: 40,
+    height: 20,
+    speed: enemySpeedBase + Math.random()*2,
+    color: getRandomColor()
+  });
+}
+
+function draw(){
+  ctx.fillStyle = "#222";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // اللاعب
+  ctx.fillStyle = "#0f0";
+  ctx.fillRect(player.x, player.y, player.width, player.height);
+
+  if(keys["ArrowLeft"] && player.x > 0) player.x -= player.speed;
+  if(keys["ArrowRight"] && player.x + player.width < canvas.width) player.x += player.speed;
+  if(keys[" "] || keys["ArrowUp"]) shoot();
+
+  // الرصاص
+  bullets.forEach((b, i) => {
+    b.y -= b.speed;
+    ctx.fillStyle = b.color;
+    ctx.fillRect(b.x, b.y, b.width, b.height);
+    if(b.y < 0) bullets.splice(i,1);
+  });
+
+  // الأعداء
+  enemies.forEach((e, i) => {
+    e.y += e.speed;
+    ctx.fillStyle = e.color;
+    ctx.fillRect(e.x, e.y, e.width, e.height);
+
+    bullets.forEach((b, j) => {
+      if(b.x < e.x + e.width && b.x + b.width > e.x && b.y < e.y + e.height && b.y + b.height > e.y){
+        enemies.splice(i,1);
+        bullets.splice(j,1);
+        score++;
+        hitSound.play();
+
+        // زيادة صعوبة كل 5 نقاط
+        if(score % 5 === 0 && enemySpeedBase < 8){
+          enemySpeedBase += 0.5;
+          if(enemySpawnInterval > 400){
+            enemySpawnInterval -= 100;
+            clearInterval(spawnInterval);
+            spawnInterval = setInterval(spawnEnemy, enemySpawnInterval);
+          }
+        }
+      }
+    });
+
+    if(e.y + e.height > canvas.height){
+      enemies.splice(i,1);
+      score = Math.max(0, score-1);
+    }
+  });
+
+  document.getElementById('score').textContent = "النقاط: " + score;
+}
+
+// اللعبة
+setInterval(draw, 30);
+let spawnInterval = setInterval(spawnEnemy, enemySpawnInterval);
+</script>
+</body>
+</html>
